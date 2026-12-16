@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { useState } from "react";
 
 import { Button } from "@/components/design-system";
@@ -28,7 +28,7 @@ export function GoalRow({
   goal: Goal;
   isSelected: boolean;
   onAddSavingForPlannedItem: (goalId: string, plannedItemId: string) => void;
-  onSelect: () => void;
+  onSelect: (event: MouseEvent<HTMLButtonElement>) => void;
 }) {
   const [isItemsOpen, setIsItemsOpen] = useState(false);
   const [isSavingsOpen, setIsSavingsOpen] = useState(false);
@@ -43,7 +43,7 @@ export function GoalRow({
     <article
       className={`grid w-full gap-4 rounded-[var(--radius-md)] border p-5 transition ${
         isSelected
-          ? "border-[var(--color-action-primary)] bg-[var(--action-selected)]"
+          ? "border-[var(--color-action-primary)] bg-[var(--surface-focal)]"
           : "border-[var(--border-subtle)] bg-[var(--surface-raised)]"
       }`}
     >

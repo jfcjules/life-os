@@ -19,8 +19,6 @@ export function ExpenseSummary({
   tags,
   onChangeFilters,
   onMoveMonth,
-  onSelectExpense,
-  onViewDetails,
 }: {
   categoryOptions: string[];
   expenses: Expense[];
@@ -30,14 +28,11 @@ export function ExpenseSummary({
   tags: FinanceTag[];
   onChangeFilters: (filters: ExpenseFilters) => void;
   onMoveMonth: (direction: -1 | 1) => void;
-  onSelectExpense: (expenseId: string) => void;
-  onViewDetails: () => void;
 }) {
   const total = sumExpenses(expenses);
   const categories = getCategorySummaries(expenses);
   const leadingCategories = categories.slice(0, 3);
   const visibleCategories = categories.slice(0, 5);
-  const listExpenses = expenses.slice(0, 3);
   const maxCategoryAmount = Math.max(
     ...categories.map((category) => category.amount),
     1,
@@ -116,67 +111,20 @@ export function ExpenseSummary({
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.9fr)_minmax(280px,0.9fr)]">
         <section className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-5 max-sm:p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
-            <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
-              Expenses this month
-            </h2>
-            <p className="text-[10px] leading-4 text-[var(--text-muted)]">
-              {expenses.length} {expenses.length === 1 ? "item" : "items"}
-            </p>
+          <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
+            <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">Spending by category</h2>
+            <span className="text-[10px] text-[var(--text-muted)]">{categories.length} categories</span>
           </div>
-
-          {listExpenses.length > 0 ? (
-            <div className="divide-y divide-[var(--border-subtle)]">
-              {listExpenses.map((expense) => {
-                const date = new Date(`${expense.date}T00:00:00`);
-                const tag = tags.find((item) => expense.tagIds.includes(item.id));
-
-                return (
-                  <button
-                    key={expense.id}
-                    type="button"
-                    className="grid w-full grid-cols-[50px_minmax(0,1fr)_auto] items-center gap-4 py-4 text-left transition hover:bg-[var(--surface-subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-action-primary)]"
-                    onClick={() => onSelectExpense(expense.id)}
-                  >
-                    <span className="border-r border-[var(--border-subtle)] pr-3 text-center">
-                      <span className="block text-[21px] font-medium leading-5 text-[var(--text-primary)]">
-                        {date.getDate()}
-                      </span>
-                      <span className="mt-1 block text-[10px] uppercase leading-4 text-[var(--text-muted)]">
-                        {new Intl.DateTimeFormat("en-US", { month: "short" })
-                          .format(date)
-                          .replace(".", "")}
-                      </span>
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block truncate text-[13px] font-medium leading-5 text-[var(--text-primary)]">
-                        {expense.name}
-                      </span>
-                      <span className="mt-1 block truncate text-[11px] leading-5 text-[var(--text-muted)]">
-                        {[expense.category, tag?.label].filter(Boolean).join(" · ") ||
-                          "Uncategorized"}
-                      </span>
-                    </span>
-                    <span className="text-[16px] font-medium leading-6 text-[var(--text-primary)]">
-                      {formatCurrency(expense.amount)}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="py-8 text-[12px] leading-5 text-[var(--text-muted)]">
-              No expenses match the current filters.
-            </p>
-          )}
-
-          <button
-            type="button"
-            className="mt-4 text-[12px] font-medium text-[var(--color-action-primary)] underline decoration-[var(--color-action-primary)] underline-offset-4 transition hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-action-primary)]"
-            onClick={onViewDetails}
-          >
-            View details ↓
-          </button>
+          {categories.length ? (
+            <dl className="divide-y divide-[var(--border-subtle)]">
+              {categories.map((category) => (
+                <div key={category.label} className="flex items-center justify-between gap-4 py-4">
+                  <dt className="min-w-0 break-words text-[13px] font-medium">{category.label}</dt>
+                  <dd className="text-right text-[13px] font-medium">{formatCurrency(category.amount)} <span className="ml-2 text-[10px] font-normal text-[var(--text-muted)]">{formatPercentage(category.amount, total)}</span></dd>
+                </div>
+              ))}
+            </dl>
+          ) : <p className="py-8 text-[12px] leading-5 text-[var(--text-muted)]">No expenses match the current filters.</p>}
         </section>
 
         <section className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-5 max-sm:p-4">

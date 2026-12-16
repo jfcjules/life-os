@@ -25,7 +25,7 @@ export function GoalDetail({
       <Card>
         <p className="text-[12px] font-medium leading-5">Goal detail</p>
         <p className="mt-3 text-[11px] leading-5 text-[var(--text-muted)]">
-          Create a goal to manage planned items, savings, and linked spending.
+          Select a goal to manage planned items, savings, and linked spending.
         </p>
       </Card>
     );
@@ -40,7 +40,7 @@ export function GoalDetail({
         action={goal.targetDate ? formatDate(goal.targetDate) : "No target date"}
       />
 
-      <div className="mt-5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--background-page)] px-5 py-4">
+      <div className="mt-5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-focal)] px-5 py-4">
         <p className="text-[11px] leading-5 text-[var(--text-muted)]">
           Saved so far
         </p>

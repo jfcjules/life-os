@@ -26,7 +26,7 @@ export function BudgetDetail({
       <Card>
         <p className="text-[12px] font-medium leading-5">Budget detail</p>
         <p className="mt-3 text-[11px] leading-5 text-[var(--text-muted)]">
-          Create a budget to add planned expense concepts.
+          Select a budget to review it and add planned expense concepts.
         </p>
       </Card>
     );
@@ -40,7 +40,7 @@ export function BudgetDetail({
     <Card>
       <SectionHeader title={budget.name} action={formatBudgetPeriod(budget)} />
 
-      <div className="mt-5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--background-page)] px-5 py-4">
+      <div className="mt-5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-focal)] px-5 py-4">
         <p className="text-[11px] leading-5 text-[var(--text-muted)]">
           Planned amount
         </p>
@@ -129,7 +129,7 @@ function ConceptProgress({
       </div>
 
       <div
-        className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--surface-content)]"
+        className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--surface-content-muted)]"
         role="progressbar"
         aria-label={`${concept.name} spending progress`}
         aria-valuemin={0}

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 
 import { Button } from "@/components/design-system";
+import { MultiSelectControl } from "./multi-select-control";
 
 import type {
   FinancePeriod,
@@ -214,8 +215,9 @@ export function IncomeHistory({
   income,
   filters,
   unfilteredCount,
-  selectedIncomeId,
+  selectedIncomeIds,
   onAddIncome,
+  onClearSelection,
   onEditIncome,
   onRemoveIncome,
   onSelectIncome,
@@ -223,12 +225,14 @@ export function IncomeHistory({
   income: Income[];
   filters: IncomeFilters;
   unfilteredCount: number;
-  selectedIncomeId: string | null;
+  selectedIncomeIds: string[];
   onAddIncome: () => void;
+  onClearSelection: () => void;
   onEditIncome: (income: Income) => void;
   onRemoveIncome: (income: Income) => void;
-  onSelectIncome: (incomeId: string) => void;
+  onSelectIncome: (incomeId: string, additive: boolean) => void;
 }) {
+  const [multiSelect, setMultiSelect] = useState(false);
   const hasActiveFilters =
     filters.category !== allFilterValue ||
     filters.label !== allFilterValue ||
@@ -246,10 +250,13 @@ export function IncomeHistory({
         >
           Income in this period
         </h2>
-        <p className="text-[10px] leading-4 text-[var(--text-muted)]">
-          {income.length} {income.length === 1 ? "item" : "items"}
-        </p>
+        <div className="flex items-center gap-4">
+          {selectedIncomeIds.length > 0 ? <button type="button" className="text-[11px] text-[var(--color-action-primary)] underline underline-offset-4" onClick={onClearSelection}>Clear selection</button> : null}
+          <p className="text-[10px] leading-4 text-[var(--text-muted)]">{income.length} {income.length === 1 ? "item" : "items"}</p>
+        </div>
       </header>
+
+      {income.length > 0 ? <div className="px-5 pb-4 max-sm:px-4"><MultiSelectControl active={multiSelect} onChange={() => setMultiSelect((current) => !current)} /></div> : null}
 
       {income.length > 0 ? (
         <div>
@@ -269,9 +276,9 @@ export function IncomeHistory({
                 key={incomeItem.id}
                 income={incomeItem}
                 isLast={index === income.length - 1}
-                isSelected={selectedIncomeId === incomeItem.id}
+                isSelected={selectedIncomeIds.includes(incomeItem.id)}
                 onEdit={() => onEditIncome(incomeItem)}
-                onSelect={() => onSelectIncome(incomeItem.id)}
+                onSelect={(event) => onSelectIncome(incomeItem.id, multiSelect || event.ctrlKey)}
                 onRemove={() => onRemoveIncome(incomeItem)}
               />
             ))}

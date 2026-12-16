@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 
 import { Button } from "@/components/design-system";
+import { MultiSelectControl } from "./multi-select-control";
 
 import type {
   Expense,
@@ -214,8 +215,9 @@ export function ExpenseHistory({
   unfilteredCount,
   goals,
   tags,
-  selectedExpenseId,
+  selectedExpenseIds,
   onAddExpense,
+  onClearSelection,
   onEditExpense,
   onRemoveExpense,
   onSelectExpense,
@@ -225,12 +227,14 @@ export function ExpenseHistory({
   unfilteredCount: number;
   goals: Goal[];
   tags: FinanceTag[];
-  selectedExpenseId: string | null;
+  selectedExpenseIds: string[];
   onAddExpense: () => void;
+  onClearSelection: () => void;
   onEditExpense: (expense: Expense) => void;
   onRemoveExpense: (expense: Expense) => void;
-  onSelectExpense: (expenseId: string) => void;
+  onSelectExpense: (expenseId: string, additive: boolean) => void;
 }) {
+  const [multiSelect, setMultiSelect] = useState(false);
   const hasActiveFilters =
     filters.category !== allFilterValue ||
     filters.goalId !== allFilterValue ||
@@ -248,10 +252,13 @@ export function ExpenseHistory({
         >
           Expenses in this period
         </h2>
-        <p className="text-[10px] leading-4 text-[var(--text-muted)]">
-          {expenses.length} {expenses.length === 1 ? "item" : "items"}
-        </p>
+        <div className="flex items-center gap-4">
+          {selectedExpenseIds.length > 0 ? <button type="button" className="text-[11px] text-[var(--color-action-primary)] underline underline-offset-4" onClick={onClearSelection}>Clear selection</button> : null}
+          <p className="text-[10px] leading-4 text-[var(--text-muted)]">{expenses.length} {expenses.length === 1 ? "item" : "items"}</p>
+        </div>
       </header>
+
+      {expenses.length > 0 ? <div className="px-5 pb-4 max-sm:px-4"><MultiSelectControl active={multiSelect} onChange={() => setMultiSelect((current) => !current)} /></div> : null}
 
       {expenses.length > 0 ? (
         <div>
@@ -272,10 +279,10 @@ export function ExpenseHistory({
                 expense={expense}
                 goals={goals}
                 isLast={index === expenses.length - 1}
-                isSelected={selectedExpenseId === expense.id}
+                isSelected={selectedExpenseIds.includes(expense.id)}
                 tags={tags}
                 onEdit={() => onEditExpense(expense)}
-                onSelect={() => onSelectExpense(expense.id)}
+                onSelect={(event) => onSelectExpense(expense.id, multiSelect || event.ctrlKey)}
                 onRemove={() => onRemoveExpense(expense)}
               />
             ))}

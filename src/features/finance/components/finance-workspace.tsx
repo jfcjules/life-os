@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from "react";
 import {
   AppShell,
   Button,
-  Card,
 } from "@/components/design-system";
 
 import {
@@ -68,12 +67,14 @@ import type {
 import { BudgetDetail } from "./budget-detail";
 import { BudgetForm } from "./budget-form";
 import { BudgetList } from "./budget-list";
+import { BudgetProgress } from "./budget-progress";
+import { GoalProgress } from "./goal-progress";
 import { ConceptForm } from "./concept-form";
 import { ConfirmDeleteDialog } from "./confirm-delete-dialog";
 import { ExpenseDetail } from "./expense-detail";
 import { ExpenseForm } from "./expense-form";
 import { ExpenseControls, ExpenseHistory } from "./expense-history";
-import { ExpenseSectionNavigation } from "./expense-section-navigation";
+import { FinanceSectionNavigation } from "./finance-section-navigation";
 import { ExpenseSummary } from "./expense-summary";
 import { FinanceOverview } from "./finance-overview";
 import { GoalDetail } from "./goal-detail";
@@ -84,8 +85,9 @@ import { GoalSavingForm } from "./goal-saving-form";
 import { IncomeDetail } from "./income-detail";
 import { IncomeForm } from "./income-form";
 import { IncomeControls, IncomeHistory } from "./income-history";
-import { IncomeSectionNavigation } from "./income-section-navigation";
 import { IncomeSummary } from "./income-summary";
+import { PlanningSummary } from "./planning-summary";
+import { SelectionScope } from "./selection-scope";
 
 export type FinanceSection =
   | "Overview"
@@ -145,15 +147,22 @@ function matchesIncomeFilters(incomeItem: Income, filters: IncomeFilters) {
   return matchesCategory && matchesLabel && matchesFrequency;
 }
 
+function updateSelection(current: string[], id: string, additive: boolean) {
+  if (additive) {
+    return current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
+  }
+  return current.length === 1 && current[0] === id ? [] : [id];
+}
+
+function selectionLabel(items: { name: string }[]) {
+  return items.length === 1 ? items[0].name : `${items.length} selected items`;
+}
+
 export function FinanceWorkspace({
   activeSection = "Overview",
 }: {
   activeSection?: FinanceSection;
 }) {
-  const usesEditorialHeading =
-    activeSection === "Overview" ||
-    activeSection === "Expenses" ||
-    activeSection === "Income";
   const today = useMemo(() => new Date(), []);
   const seedExpenses = useMemo(() => createSeedExpenses(today), [today]);
   const seedIncome = useMemo(() => createSeedIncome(), []);
@@ -182,15 +191,15 @@ export function FinanceWorkspace({
   );
   const [period, setPeriod] = useState<FinancePeriod>("Monthly");
   const [anchorDate, setAnchorDate] = useState(today);
-  const [selectedExpenseId, setSelectedExpenseId] = useState<string | null>(
-    null,
-  );
+  const [selectedExpenseIds, setSelectedExpenseIds] = useState<string[]>([]);
   const [expenseView, setExpenseView] = useState<"Summary" | "Details">(
     "Summary",
   );
   const [incomeView, setIncomeView] = useState<"Summary" | "Details">(
     "Summary",
   );
+  const [budgetView, setBudgetView] = useState<"Summary" | "Details">("Summary");
+  const [goalView, setGoalView] = useState<"Summary" | "Details">("Summary");
   const [editingExpenseId, setEditingExpenseId] = useState<string | null>(null);
   const [expenseFilters, setExpenseFilters] = useState<ExpenseFilters>({
     category: "all",
@@ -206,10 +215,10 @@ export function FinanceWorkspace({
   });
   const [incomeSortOption, setIncomeSortOption] =
     useState<IncomeSortOption>("date-newest");
-  const [selectedIncomeId, setSelectedIncomeId] = useState<string | null>(null);
+  const [selectedIncomeIds, setSelectedIncomeIds] = useState<string[]>([]);
   const [editingIncomeId, setEditingIncomeId] = useState<string | null>(null);
-  const [selectedBudgetId, setSelectedBudgetId] = useState<string | null>(null);
-  const [selectedGoalId, setSelectedGoalId] = useState<string | null>(null);
+  const [selectedBudgetIds, setSelectedBudgetIds] = useState<string[]>([]);
+  const [selectedGoalIds, setSelectedGoalIds] = useState<string[]>([]);
   const [expensePendingDelete, setExpensePendingDelete] =
     useState<Expense | null>(null);
   const [incomePendingDelete, setIncomePendingDelete] =
@@ -417,12 +426,10 @@ export function FinanceWorkspace({
 
   const selectedExpense = useMemo(
     () =>
-      visibleExpenses.find((expense) => expense.id === selectedExpenseId) ??
-      visibleExpenses[0] ??
+      visibleExpenses.find((expense) => expense.id === selectedExpenseIds.at(-1)) ??
       null,
-    [selectedExpenseId, visibleExpenses],
+    [selectedExpenseIds, visibleExpenses],
   );
-  const activeSelectedExpenseId = selectedExpense?.id ?? null;
   const editingExpense = useMemo(
     () =>
       expenses.find((expense) => expense.id === editingExpenseId) ??
@@ -431,32 +438,30 @@ export function FinanceWorkspace({
   );
   const selectedIncome = useMemo(
     () =>
-      visibleIncome.find((incomeItem) => incomeItem.id === selectedIncomeId) ??
-      visibleIncome[0] ??
+      visibleIncome.find((incomeItem) => incomeItem.id === selectedIncomeIds.at(-1)) ??
       null,
-    [selectedIncomeId, visibleIncome],
+    [selectedIncomeIds, visibleIncome],
   );
-  const activeSelectedIncomeId = selectedIncome?.id ?? null;
+  const summarySelectedExpenses = summaryVisibleExpenses.filter((expense) => selectedExpenseIds.includes(expense.id));
+  const summarySelectedIncome = summaryVisibleIncome.filter((item) => selectedIncomeIds.includes(item.id));
   const editingIncome = useMemo(
     () => income.find((incomeItem) => incomeItem.id === editingIncomeId) ?? null,
     [editingIncomeId, income],
   );
   const selectedBudget = useMemo(
     () =>
-      budgets.find((budget) => budget.id === selectedBudgetId) ??
-      budgets[0] ??
+      budgets.find((budget) => budget.id === selectedBudgetIds.at(-1)) ??
       null,
-    [budgets, selectedBudgetId],
+    [budgets, selectedBudgetIds],
   );
-  const activeSelectedBudgetId = selectedBudget?.id ?? null;
+  const selectedBudgets = budgets.filter((budget) => selectedBudgetIds.includes(budget.id));
   const selectedGoal = useMemo(
     () =>
-      goals.find((goal) => goal.id === selectedGoalId) ??
-      goals[0] ??
+      goals.find((goal) => goal.id === selectedGoalIds.at(-1)) ??
       null,
-    [goals, selectedGoalId],
+    [goals, selectedGoalIds],
   );
-  const activeSelectedGoalId = selectedGoal?.id ?? null;
+  const selectedGoals = goals.filter((goal) => selectedGoalIds.includes(goal.id));
   const totalPlannedAmount = useMemo(
     () => sumBudgetPlannedAmounts(budgets),
     [budgets],
@@ -464,32 +469,6 @@ export function FinanceWorkspace({
   const totalBudgetSpentAmount = useMemo(
     () => sumBudgetsSpentAmount(expenses, budgets),
     [budgets, expenses],
-  );
-  const selectedBudgetSpentAmount = useMemo(
-    () => (selectedBudget ? sumBudgetSpentAmount(expenses, selectedBudget) : 0),
-    [expenses, selectedBudget],
-  );
-  const totalGoalSavedAmount = useMemo(
-    () =>
-      goals.reduce(
-        (total, goal) =>
-          total + calculateGoalSummary(goal, expenses).savedAmount,
-        0,
-      ),
-    [expenses, goals],
-  );
-  const totalGoalAvailableAmount = useMemo(
-    () =>
-      goals.reduce(
-        (total, goal) =>
-          total + calculateGoalSummary(goal, expenses).availableAmount,
-        0,
-      ),
-    [expenses, goals],
-  );
-  const selectedGoalSummary = useMemo(
-    () => (selectedGoal ? calculateGoalSummary(selectedGoal, expenses) : null),
-    [expenses, selectedGoal],
   );
   const selectedSavingPlannedItem = useMemo(() => {
     if (!selectedGoal || !savingPlannedItemId) {
@@ -604,7 +583,7 @@ export function FinanceWorkspace({
 
       return sortByDateDesc([expense, ...currentExpenses]);
     });
-    setSelectedExpenseId(expense.id);
+    setSelectedExpenseIds([expense.id]);
     setAnchorDate(new Date(`${expense.date}T00:00:00`));
     setEditingExpenseId(null);
     setIsAddExpenseOpen(false);
@@ -616,7 +595,7 @@ export function FinanceWorkspace({
   }
 
   function handleEditExpense(expense: Expense) {
-    setSelectedExpenseId(expense.id);
+    setSelectedExpenseIds([expense.id]);
     setEditingExpenseId(expense.id);
     setIsAddExpenseOpen(true);
   }
@@ -627,7 +606,7 @@ export function FinanceWorkspace({
   }
 
   function handleEditIncome(incomeItem: Income) {
-    setSelectedIncomeId(incomeItem.id);
+    setSelectedIncomeIds([incomeItem.id]);
     setEditingIncomeId(incomeItem.id);
     setIsIncomeFormOpen(true);
   }
@@ -650,7 +629,7 @@ export function FinanceWorkspace({
 
       return sortByDateDesc([incomeItem, ...currentIncome]);
     });
-    setSelectedIncomeId(incomeItem.id);
+    setSelectedIncomeIds([incomeItem.id]);
     setAnchorDate(new Date(`${incomeItem.date}T00:00:00`));
     setEditingIncomeId(null);
     setIsIncomeFormOpen(false);
@@ -658,13 +637,13 @@ export function FinanceWorkspace({
 
   function handleAddBudget(budget: Budget) {
     setBudgets((currentBudgets) => [budget, ...currentBudgets]);
-    setSelectedBudgetId(budget.id);
+    setSelectedBudgetIds([budget.id]);
     setIsAddBudgetOpen(false);
   }
 
   function handleAddGoal(goal: Goal) {
     setGoals((currentGoals) => [goal, ...currentGoals]);
-    setSelectedGoalId(goal.id);
+    setSelectedGoalIds([goal.id]);
     setIsAddGoalOpen(false);
   }
 
@@ -724,7 +703,7 @@ export function FinanceWorkspace({
   }
 
   function handleOpenGoalSaving(goalId: string, plannedItemId?: string) {
-    setSelectedGoalId(goalId);
+    setSelectedGoalIds([goalId]);
     setSavingPlannedItemId(plannedItemId ?? null);
     setIsAddSavingOpen(true);
   }
@@ -751,11 +730,7 @@ export function FinanceWorkspace({
         (expense) => expense.id !== expensePendingDelete.id,
       ),
     );
-    setSelectedExpenseId((currentSelectedExpenseId) =>
-      currentSelectedExpenseId === expensePendingDelete.id
-        ? null
-        : currentSelectedExpenseId,
-    );
+    setSelectedExpenseIds((current) => current.filter((id) => id !== expensePendingDelete.id));
     setExpensePendingDelete(null);
   }
 
@@ -769,11 +744,7 @@ export function FinanceWorkspace({
         (incomeItem) => incomeItem.id !== incomePendingDelete.id,
       ),
     );
-    setSelectedIncomeId((currentSelectedIncomeId) =>
-      currentSelectedIncomeId === incomePendingDelete.id
-        ? null
-        : currentSelectedIncomeId,
-    );
+    setSelectedIncomeIds((current) => current.filter((id) => id !== incomePendingDelete.id));
     setEditingIncomeId((currentEditingIncomeId) =>
       currentEditingIncomeId === incomePendingDelete.id
         ? null
@@ -845,70 +816,74 @@ export function FinanceWorkspace({
   }
 
   const sectionMeta = financeSectionMeta[activeSection];
+  const budgetScope = selectedBudgets.length ? selectedBudgets : budgets;
+  const goalScope = selectedGoals.length ? selectedGoals : goals;
+  const goalScopeSummaries = goalScope.map((goal) => calculateGoalSummary(goal, expenses));
+  const scopedGoalSaved = goalScopeSummaries.reduce((total, item) => total + item.savedAmount, 0);
+  const scopedGoalAvailable = goalScopeSummaries.reduce((total, item) => total + item.availableAmount, 0);
+  const scopedGoalSpent = goalScopeSummaries.reduce((total, item) => total + item.spentAmount, 0);
 
   return (
     <AppShell activeItem="Finance" activeSubItem={activeSection}>
       <div className="flex min-h-full flex-col gap-6">
         <header className="flex items-start justify-between gap-6 max-md:flex-col">
           <div className="max-w-[700px]">
-            {usesEditorialHeading ? (
-              <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-muted)]">
-                Finance
-              </p>
-            ) : null}
+            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-muted)]">
+              Finance
+            </p>
             <div
               className={
-                activeSection === "Expenses" || activeSection === "Income"
+                activeSection !== "Overview"
                   ? "flex flex-wrap items-center gap-x-6 gap-y-4"
                   : undefined
               }
             >
               <h1
-                className={`font-[family-name:var(--font-display)] font-medium text-[var(--text-primary)] ${
-                  usesEditorialHeading
-                    ? "mt-3 font-[family-name:var(--font-display)] text-[48px] leading-[0.98] sm:text-[60px]"
-                    : "text-[42px] leading-[1.05] sm:text-[52px]"
-                }`}
+                className="mt-3 font-[family-name:var(--font-display)] text-[48px] font-medium leading-[0.98] text-[var(--text-primary)] sm:text-[60px]"
               >
                 {sectionMeta.title}
               </h1>
               {activeSection === "Expenses" ? (
-                <ExpenseSectionNavigation
+                <FinanceSectionNavigation
+                  section="expenses"
                   activeView={expenseView}
                   onChange={setExpenseView}
                 />
               ) : null}
               {activeSection === "Income" ? (
-                <IncomeSectionNavigation
+                <FinanceSectionNavigation
+                  section="income"
                   activeView={incomeView}
                   onChange={setIncomeView}
                 />
               ) : null}
+              {activeSection === "Budget" ? (
+                <FinanceSectionNavigation section="budget" activeView={budgetView} onChange={setBudgetView} />
+              ) : null}
+              {activeSection === "Goals" ? (
+                <FinanceSectionNavigation section="goals" activeView={goalView} onChange={setGoalView} />
+              ) : null}
             </div>
-            <p
-              className={`${
-                usesEditorialHeading ? "mt-4" : "mt-3"
-              } max-w-[420px] text-[13px] leading-6 text-[var(--text-muted)]`}
-            >
+            <p className="mt-4 max-w-[420px] text-[13px] leading-6 text-[var(--text-muted)]">
               {sectionMeta.description}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-3 max-md:justify-start">
-            {activeSection === "Expenses" ? (
+            {activeSection === "Expenses" && expenseView === "Details" ? (
               <Button onClick={handleOpenAddExpense}>
                 Add expense
               </Button>
             ) : null}
-            {activeSection === "Income" ? (
+            {activeSection === "Income" && incomeView === "Details" ? (
               <Button onClick={handleOpenAddIncome}>Add income</Button>
             ) : null}
-            {activeSection === "Budget" ? (
+            {activeSection === "Budget" && budgetView === "Details" ? (
               <Button onClick={() => setIsAddBudgetOpen(true)}>
                 Add budget
               </Button>
             ) : null}
-            {activeSection === "Goals" ? (
+            {activeSection === "Goals" && goalView === "Details" ? (
               <Button onClick={() => setIsAddGoalOpen(true)}>Add goal</Button>
             ) : null}
           </div>
@@ -936,21 +911,17 @@ export function FinanceWorkspace({
                 aria-labelledby="expenses-summary-tab"
                 role="tabpanel"
               >
+                {selectedExpenseIds.length ? <div className="mb-6"><SelectionScope name={selectionLabel(expenses.filter((item) => selectedExpenseIds.includes(item.id)))} onClear={() => setSelectedExpenseIds([])} /></div> : null}
+                {selectedExpenseIds.length > 0 && summarySelectedExpenses.length < selectedExpenseIds.length ? <p className="mb-4 text-[11px] leading-5 text-[var(--text-muted)]">{summarySelectedExpenses.length} of {selectedExpenseIds.length} selected expenses match this month and the current filters.</p> : null}
                 <ExpenseSummary
                   categoryOptions={summaryCategoryOptions}
-                  expenses={summaryVisibleExpenses}
+                  expenses={selectedExpenseIds.length ? summarySelectedExpenses : summaryVisibleExpenses}
                   filters={expenseFilters}
                   goals={goals}
                   month={anchorDate}
                   tags={tags}
                   onChangeFilters={setExpenseFilters}
                   onMoveMonth={handleMoveSummaryMonth}
-                  onSelectExpense={(expenseId) => {
-                    setSelectedExpenseId(expenseId);
-                    setPeriod("Monthly");
-                    setExpenseView("Details");
-                  }}
-                  onViewDetails={() => setExpenseView("Details")}
                 />
               </section>
             ) : null}
@@ -983,11 +954,12 @@ export function FinanceWorkspace({
                   goals={goals}
                   tags={tags}
                   unfilteredCount={periodExpenses.length}
-                  selectedExpenseId={activeSelectedExpenseId}
+                  selectedExpenseIds={selectedExpenseIds}
                   onAddExpense={handleOpenAddExpense}
+                  onClearSelection={() => setSelectedExpenseIds([])}
                   onEditExpense={handleEditExpense}
                   onRemoveExpense={setExpensePendingDelete}
-                  onSelectExpense={setSelectedExpenseId}
+                  onSelectExpense={(id, additive) => setSelectedExpenseIds((current) => updateSelection(current, id, additive))}
                 />
 
                 <ExpenseDetail
@@ -1009,21 +981,17 @@ export function FinanceWorkspace({
                 aria-labelledby="income-summary-tab"
                 role="tabpanel"
               >
+                {selectedIncomeIds.length ? <div className="mb-6"><SelectionScope name={selectionLabel(income.filter((item) => selectedIncomeIds.includes(item.id)))} onClear={() => setSelectedIncomeIds([])} /></div> : null}
+                {selectedIncomeIds.length > 0 && summarySelectedIncome.length < selectedIncomeIds.length ? <p className="mb-4 text-[11px] leading-5 text-[var(--text-muted)]">{summarySelectedIncome.length} of {selectedIncomeIds.length} selected income entries match this month and the current filters.</p> : null}
                 <IncomeSummary
                   categoryOptions={summaryIncomeCategoryOptions}
                   filters={incomeFilters}
                   frequencyOptions={summaryIncomeFrequencyOptions}
-                  income={summaryVisibleIncome}
+                  income={selectedIncomeIds.length ? summarySelectedIncome : summaryVisibleIncome}
                   labelOptions={summaryIncomeLabelOptions}
                   month={anchorDate}
                   onChangeFilters={setIncomeFilters}
                   onMoveMonth={handleMoveSummaryMonth}
-                  onSelectIncome={(incomeId) => {
-                    setSelectedIncomeId(incomeId);
-                    setPeriod("Monthly");
-                    setIncomeView("Details");
-                  }}
-                  onViewDetails={() => setIncomeView("Details")}
                 />
               </section>
             ) : null}
@@ -1054,11 +1022,12 @@ export function FinanceWorkspace({
                   income={visibleIncome}
                   filters={incomeFilters}
                   unfilteredCount={periodIncome.length}
-                  selectedIncomeId={activeSelectedIncomeId}
+                  selectedIncomeIds={selectedIncomeIds}
                   onAddIncome={handleOpenAddIncome}
+                  onClearSelection={() => setSelectedIncomeIds([])}
                   onEditIncome={handleEditIncome}
                   onRemoveIncome={setIncomePendingDelete}
-                  onSelectIncome={setSelectedIncomeId}
+                  onSelectIncome={(id, additive) => setSelectedIncomeIds((current) => updateSelection(current, id, additive))}
                 />
 
                 <IncomeDetail income={selectedIncome} />
@@ -1068,12 +1037,29 @@ export function FinanceWorkspace({
         ) : null}
 
         {activeSection === "Budget" ? (
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)]">
+          <div className="grid gap-6">
+          {budgetView === "Summary" ? (
+          <section id="budget-summary-panel" aria-labelledby="budget-summary-tab" role="tabpanel" className="grid gap-6">
+          {selectedBudgets.length ? <SelectionScope name={selectionLabel(selectedBudgets)} onClear={() => setSelectedBudgetIds([])} /> : null}
+          <PlanningSummary
+            label={selectedBudgets.length ? "Selected budgets spent" : "Total budget spent"}
+            value={formatCurrency(sumBudgetsSpentAmount(expenses, budgetScope))}
+            description={selectedBudgets.length ? selectionLabel(selectedBudgets) : `${budgets.length} ${budgets.length === 1 ? "budget" : "budgets"} across all periods`}
+            metrics={[
+              { label: selectedBudgets.length ? "Selected amount planned" : "Total planned", value: formatCurrency(sumBudgetPlannedAmounts(budgetScope)), detail: selectedBudgets.length ? "For selected budgets" : "Across all budgets" },
+              { label: "Budgets", value: String(budgetScope.length), detail: selectedBudgets.length ? "Selected" : "Across all periods" },
+            ]}
+          />
+          <BudgetProgress entries={selectedBudgets.length ? selectedBudgets.map((budget) => ({ id: budget.id, name: budget.name, planned: calculateBudgetPlannedAmount(budget), spent: sumBudgetSpentAmount(expenses, budget) })) : [{ id: "all", name: "All budgets", planned: totalPlannedAmount, spent: totalBudgetSpentAmount }]} />
+          </section>
+          ) : (
+          <section id="budget-details-panel" aria-labelledby="budget-details-tab" role="tabpanel" className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)]">
             <BudgetList
               budgets={budgets}
-              selectedBudgetId={activeSelectedBudgetId}
+              selectedBudgetIds={selectedBudgetIds}
               onAddBudget={() => setIsAddBudgetOpen(true)}
-              onSelectBudget={setSelectedBudgetId}
+              onSelectBudget={(id, additive) => setSelectedBudgetIds((current) => updateSelection(current, id, additive))}
+              onClearSelection={() => setSelectedBudgetIds([])}
             />
 
             <aside className="min-w-0 space-y-6">
@@ -1083,49 +1069,38 @@ export function FinanceWorkspace({
                 onAddConcept={() => setIsAddConceptOpen(true)}
               />
 
-              <Card>
-                <p className="text-[12px] leading-5 text-[var(--text-muted)]">
-                  Total budget spent
-                </p>
-                <p className="mt-3 text-[32px] font-medium leading-10 text-[var(--text-primary)]">
-                  {formatCurrency(totalBudgetSpentAmount)}
-                </p>
-                <p className="mt-3 text-[11px] leading-5 text-[var(--text-muted)]">
-                  {formatCurrency(totalPlannedAmount)} planned across{" "}
-                  {budgets.length} budgets
-                </p>
-              </Card>
-
-              <Card>
-                <p className="text-[12px] leading-5 text-[var(--text-muted)]">
-                  Selected budget
-                </p>
-                <p className="mt-3 text-[32px] font-medium leading-10 text-[var(--text-primary)]">
-                  {formatCurrency(selectedBudgetSpentAmount)}
-                </p>
-                <p className="mt-3 text-[11px] leading-5 text-[var(--text-muted)]">
-                  {selectedBudget
-                    ? `${formatCurrency(
-                        calculateBudgetPlannedAmount(selectedBudget),
-                      )} planned across ${
-                        getBudgetConcepts(selectedBudget).length
-                      } concepts`
-                    : "No budget selected"}
-                </p>
-              </Card>
             </aside>
+          </section>
+          )}
           </div>
         ) : null}
 
         {activeSection === "Goals" ? (
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)]">
+          <div className="grid gap-6">
+          {goalView === "Summary" ? (
+          <section id="goals-summary-panel" aria-labelledby="goals-summary-tab" role="tabpanel" className="grid gap-6">
+          {selectedGoals.length ? <SelectionScope name={selectionLabel(selectedGoals)} onClear={() => setSelectedGoalIds([])} /> : null}
+          <PlanningSummary
+            label={selectedGoals.length ? "Saved for selected goals" : "Total saved for goals"}
+            value={formatCurrency(scopedGoalSaved)}
+            description={selectedGoals.length ? selectionLabel(selectedGoals) : `${goals.length} ${goals.length === 1 ? "goal" : "goals"} in your plan`}
+            metrics={[
+              { label: "Available", value: formatCurrency(scopedGoalAvailable), detail: "Saved after linked spending" },
+              { label: "Spent", value: formatCurrency(scopedGoalSpent), detail: "Linked expenses" },
+            ]}
+          />
+          <GoalProgress goals={selectedGoals} allGoals={goals} expenses={expenses} />
+          </section>
+          ) : (
+          <section id="goals-details-panel" aria-labelledby="goals-details-tab" role="tabpanel" className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)]">
             <GoalList
               expenses={expenses}
               goals={goals}
-              selectedGoalId={activeSelectedGoalId}
+              selectedGoalIds={selectedGoalIds}
               onAddSavingForPlannedItem={handleOpenGoalSaving}
               onAddGoal={() => setIsAddGoalOpen(true)}
-              onSelectGoal={setSelectedGoalId}
+              onSelectGoal={(id, additive) => setSelectedGoalIds((current) => updateSelection(current, id, additive))}
+              onClearSelection={() => setSelectedGoalIds([])}
             />
 
             <aside className="min-w-0 space-y-6">
@@ -1141,37 +1116,9 @@ export function FinanceWorkspace({
                 onCompleteGoal={handleCompleteGoal}
               />
 
-              <Card>
-                <p className="text-[12px] leading-5 text-[var(--text-muted)]">
-                  Total saved for goals
-                </p>
-                <p className="mt-3 text-[32px] font-medium leading-10 text-[var(--text-primary)]">
-                  {formatCurrency(totalGoalSavedAmount)}
-                </p>
-                <p className="mt-3 text-[11px] leading-5 text-[var(--text-muted)]">
-                  {formatCurrency(totalGoalAvailableAmount)} available across{" "}
-                  {goals.length} goals
-                </p>
-              </Card>
-
-              <Card>
-                <p className="text-[12px] leading-5 text-[var(--text-muted)]">
-                  Selected goal
-                </p>
-                <p className="mt-3 text-[32px] font-medium leading-10 text-[var(--text-primary)]">
-                  {selectedGoalSummary
-                    ? formatCurrency(selectedGoalSummary.availableAmount)
-                    : formatCurrency(0)}
-                </p>
-                <p className="mt-3 text-[11px] leading-5 text-[var(--text-muted)]">
-                  {selectedGoal
-                    ? `${formatCurrency(
-                        selectedGoalSummary?.spentAmount ?? 0,
-                      )} spent for ${selectedGoal.name}`
-                    : "No goal selected"}
-                </p>
-              </Card>
             </aside>
+          </section>
+          )}
           </div>
         ) : null}
       </div>

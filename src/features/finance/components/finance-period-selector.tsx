@@ -7,11 +7,13 @@ import type { FinancePeriod } from "../types";
 const periods: FinancePeriod[] = ["Weekly", "Bi-weekly", "Monthly"];
 
 export function FinancePeriodSelector({
+  ariaLabel = "Finance period",
   period,
   rangeLabel,
   onChangePeriod,
   onMovePeriod,
 }: {
+  ariaLabel?: string;
   period: FinancePeriod;
   rangeLabel: string;
   onChangePeriod: (period: FinancePeriod) => void;
@@ -42,7 +44,7 @@ export function FinancePeriodSelector({
 
       <div
         className="grid rounded-[var(--radius-md)] bg-[var(--background-page)] p-1 max-sm:w-full max-sm:grid-cols-3 sm:inline-grid sm:grid-flow-col"
-        aria-label="Expense history period"
+        aria-label={ariaLabel}
       >
         {periods.map((periodOption) => {
           const isSelected = period === periodOption;

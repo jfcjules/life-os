@@ -1,3 +1,4 @@
+import type { MouseEvent } from "react";
 import type { Budget } from "../types";
 import {
   calculateBudgetPlannedAmount,
@@ -13,7 +14,7 @@ export function BudgetRow({
 }: {
   budget: Budget;
   isSelected: boolean;
-  onSelect: () => void;
+  onSelect: (event: MouseEvent<HTMLButtonElement>) => void;
 }) {
   const concepts = getBudgetConcepts(budget);
   const plannedAmount = calculateBudgetPlannedAmount(budget);
@@ -21,10 +22,10 @@ export function BudgetRow({
   return (
     <button
       type="button"
-      className={`grid min-h-[92px] w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-4 rounded-[var(--radius-md)] border p-5 text-left transition max-sm:grid-cols-1 ${
+      className={`grid min-h-[92px] w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-4 rounded-[var(--radius-action)] px-4 py-5 text-left transition max-sm:grid-cols-1 ${
         isSelected
-          ? "border-[var(--color-action-primary)] bg-[var(--action-selected)]"
-          : "border-[var(--border-subtle)] bg-[var(--surface-raised)]"
+          ? "bg-[var(--surface-focal)]"
+          : "hover:bg-[var(--surface-subtle)]"
       }`}
       aria-pressed={isSelected}
       onClick={onSelect}

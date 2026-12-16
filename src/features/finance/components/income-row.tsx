@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 
 import type { Income } from "../types";
 import { formatCurrency } from "../utils";
@@ -16,7 +16,7 @@ export function IncomeRow({
   isSelected: boolean;
   onEdit: () => void;
   onRemove: () => void;
-  onSelect: () => void;
+  onSelect: (event: MouseEvent<HTMLButtonElement>) => void;
 }) {
   const date = new Date(`${income.date}T00:00:00`);
   const dateMonth = new Intl.DateTimeFormat("en-US", { month: "short" })
@@ -39,7 +39,8 @@ export function IncomeRow({
       <button
         type="button"
         className="border-r border-[var(--border-subtle)] pr-3 text-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-action-primary)]"
-        aria-label={`Select ${income.name}${isSelected ? ", selected" : ""}`}
+        aria-label={`${isSelected ? "Deselect" : "Select"} ${income.name}`}
+        aria-pressed={isSelected}
         onClick={onSelect}
       >
         <span className="block text-[21px] font-medium leading-5 text-[var(--text-primary)]">
@@ -53,7 +54,8 @@ export function IncomeRow({
       <button
         type="button"
         className="min-w-0 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-action-primary)]"
-        aria-label={`Select ${income.name}${isSelected ? ", selected" : ""}`}
+        aria-label={`${isSelected ? "Deselect" : "Select"} ${income.name}`}
+        aria-pressed={isSelected}
         onClick={onSelect}
       >
         <span className="block truncate text-[13px] font-medium leading-5 text-[var(--text-primary)]">

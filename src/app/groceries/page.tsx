@@ -1,5 +1,5 @@
-import { EmptyWorkspace } from "@/components/design-system";
+import { GroceriesWorkspace } from "@/features/groceries/components/groceries-workspace";
 
 export default function GroceriesPage() {
-  return <EmptyWorkspace title="Groceries" />;
+  return <GroceriesWorkspace />;
 }
